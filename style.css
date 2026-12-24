@@ -5,3 +5,14 @@
 
 /* v0.4 polygon editor */
 .wide-button{width:100%;margin:4px 0 8px} .room-settings details{border-top:1px solid #ddd;border-bottom:1px solid #ddd;margin:16px 0;padding:12px 0}.room-settings summary{cursor:pointer;font-size:12px;font-weight:600}.room-settings summary span{float:right;font-family:monospace}#vertexControls{border-left:2px solid #111;padding-left:10px;margin:12px 0}.vertex-handle{cursor:move}.vertex-handle text{pointer-events:none}#drawing.edit-shape{cursor:default}.mode-bar{flex-wrap:wrap}.mode-bar>div{display:flex;gap:3px}.check-label input{width:auto}.left{overflow-y:auto}
+
+#sketch{max-width:760px;padding:clamp(14px,3vw,28px);max-height:94dvh;overflow:auto}
+#sketch h2{margin:8px 0;font-size:25px}
+#sketch p{margin:6px 0 12px}
+#board{display:block;width:100%;height:clamp(210px,47dvh,480px);background:#f7f7f7;cursor:crosshair;touch-action:none;margin:9px 0}
+.sketchRow{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font:11px monospace}
+.sketchRow label{display:flex;align-items:center;gap:6px;margin:0}
+.sketchRow input{width:auto;height:auto;margin:0;accent-color:#111}
+#sketchError{color:#a32816;font-size:12px;min-height:28px;padding:6px 0}
+#sketch button{padding:8px 10px}
+#board *{pointer-events:none}

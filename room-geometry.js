@@ -90,3 +90,15 @@ export function roomCells(q){
 }
 export const pathOf=p=>'M'+p.map(v=>v.join(' ')).join('L')+'Z';
 export const roomPath=q=>pathOf(outlineOf(q))+(q.holes??[]).map(h=>pathOf(rectangle(h.x,h.y,h.w,h.h))).join('');
+
+// Coordinates are fractions of the enclosing width and depth.
+export function roomPreset(shape,w,h){
+ const shapes={
+  rectangle:[[0,0],[1,0],[1,1],[0,1]],
+  lshape:[[0,0],[.6,0],[.6,.4],[1,.4],[1,1],[0,1]],
+  ushape:[[0,0],[.3,0],[.3,.6],[.7,.6],[.7,0],[1,0],[1,1],[0,1]],
+  tshape:[[0,0],[1,0],[1,.4],[.7,.4],[.7,1],[.3,1],[.3,.4],[0,.4]],
+  trapezoid:[[.2,0],[.8,0],[1,1],[0,1]]
+ };
+ return shapes[shape].map(([x,y])=>[x*w,y*h]);
+}

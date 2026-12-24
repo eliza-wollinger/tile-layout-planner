@@ -1,4 +1,4 @@
-import {rectangle,outlineOf,roomArea,inRoom,validateRoom,roomPath,pathOf} from './room-geometry.js';
+import {roomPreset,rectangle,outlineOf,roomArea,inRoom,validateRoom,roomPath,pathOf} from './room-geometry.js';
 import {layout,regions,compatibleLength} from './geometry.js';
 import {validateProject} from './project.js';
 const $=id=>document.getElementById(id),clone=v=>JSON.parse(JSON.stringify(v));
@@ -143,14 +143,14 @@ $('add').onclick=()=>change(()=>{project.rooms.push(room('Room '+(project.rooms.
 $('delete').onclick=()=>{if(project.rooms.length>1)change(()=>{project.rooms.splice(selected,1);selected=Math.max(0,selected-1);zone=0;},true);};
 function undo(redo=false){const src=redo?future:history,dst=redo?history:future;if(!src.length)return;dst.push(clone(project));project=src.pop();selected=Math.min(selected,project.rooms.length-1);zone=0;persist();render(true);}
 $('undo').onclick=()=>undo();$('redo').onclick=()=>undo(true);
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();undo(e.shiftKey);}});
+document.addEventListener('keydown',e=>{if($('sketch').open)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();undo(e.shiftKey);}});
 $('grid').onclick=()=>{showGrid=!showGrid;$('grid').setAttribute('aria-pressed',showGrid);draw();};$('cuts').onclick=()=>{showCuts=!showCuts;$('cuts').setAttribute('aria-pressed',showCuts);draw();};$('fit').onclick=()=>{fitView();draw();};
 function zoom(factor,x=.5,y=.5){const newW=Math.max(baseWidth*.2,Math.min(baseWidth*4,view.w*factor)),ratio=newW/view.w;view.x+=view.w*x*(1-ratio);view.y+=view.h*y*(1-ratio);view.w*=ratio;view.h*=ratio;draw();}
 $('plus').onclick=()=>zoom(.8);$('minus').onclick=()=>zoom(1.25);
 $('drawing').addEventListener('wheel',e=>{e.preventDefault();if(drag)return;const b=$('drawing').getBoundingClientRect();zoom(e.deltaY>0?1.1:1/1.1,(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height);},{passive:false});
 function setTool(next){finishDrag();tool=next;for(const [id,name]of [['panTool','pan'],['moveTool','move'],['vertexTool','edit']])$(id).setAttribute('aria-pressed',next===name);$('drawing').classList.toggle('move-layout',next==='move');$('drawing').classList.toggle('edit-shape',next==='edit');$('toolHint').textContent=next==='edit'?'Drag numbered vertices · Esc cancels':next==='move'?'Drag a pattern. The room stays fixed.':'Drag to move the view.';geometryProps();draw();}
 $('panTool').onclick=()=>setTool('pan');$('moveTool').onclick=()=>setTool('move');$('vertexTool').onclick=$('editShape').onclick=()=>setTool('edit');
-$('roomShape').onchange=()=>{const shape=$('roomShape').value;change(()=>{const q=r();q.shape=shape;if(shape==='rectangle')q.outline=rectangle(0,0,q.w,q.h);if(shape==='lshape')q.outline=[[0,0],[q.w*.6,0],[q.w*.6,q.h*.4],[q.w,q.h*.4],[q.w,q.h],[0,q.h]];vertex=0;},true);if(shape==='custom')setTool('edit');};
+$('roomShape').onchange=()=>{const shape=$('roomShape').value;change(()=>{const q=r();q.shape=shape;if(shape!=='custom')q.outline=roomPreset(shape,q.w,q.h);vertex=0;},true);if(shape==='custom')setTool('edit');};
 $('vertexSelect').onchange=()=>{vertex=+$('vertexSelect').value;geometryProps();draw();};
 for(const [id,axis]of [['vertexX',0],['vertexY',1]])$(id).onchange=()=>change(()=>{r().outline[vertex][axis]=+$(id).value;r().shape='custom';});
 $('addVertex').onclick=()=>change(()=>{const p=r().outline,a=p[vertex],b=p[(vertex+1)%p.length];p.splice(vertex+1,0,[(a[0]+b[0])/2,(a[1]+b[1])/2]);vertex++;r().shape='custom';});
@@ -257,3 +257,59 @@ $('export').onclick=()=>{const old={...view},grid=showGrid,oldTool=tool;fitView(
 $('help').onclick=()=>$('guide').showModal();$('closeGuide').onclick=$('startGuide').onclick=()=>$('guide').close();
 new ResizeObserver(()=>{fitView();if(results.length)draw();}).observe($('stage'));
 render(true);
+
+// Draft points stay outside project history until the entire room is valid.
+const sketch=$('sketch'),board=$('board');
+let points=[];
+function paintSketch(cursor=null){
+ const {w,h,holes}=r(),unit=1/board.getScreenCTM().a;
+ const line=points.map(p=>p.join(',')).join(' ');
+ let svg=`<defs><pattern id="sketchGrid" patternUnits="userSpaceOnUse" width="200" height="200"><path d="M0 200V0H200" fill="none" stroke="#ddd" stroke-width="${unit*1.5}"/></pattern></defs>
+ <rect width="${w}" height="${h}" fill="white" stroke="#888" stroke-width="${unit}"/>
+ <rect width="${w}" height="${h}" fill="url(#sketchGrid)"/>`;
+ for(const p of holes)svg+=`<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#999"/>`;
+ if(points.length){
+  svg+=`<polyline points="${line}" stroke="#111" stroke-width="${2*unit}" fill="#1111"/>`;
+  const last=points.at(-1);
+  if(cursor||points.length>2)svg+=`<polyline points="${last} ${cursor??''} ${points[0]}" fill="none" stroke="#555" stroke-width="${unit}" stroke-dasharray="${5*unit}"/>`;
+  points.forEach(([x,y],i)=>svg+=`<circle cx="${x}" cy="${y}" r="${unit*(i?4:7)}" fill="${i?'#111':'white'}" stroke="#111" stroke-width="${2*unit}"/>`);
+ }
+ if(cursor)svg+=`<circle cx="${cursor[0]}" cy="${cursor[1]}" r="${3*unit}"/>`;
+ board.innerHTML=svg;
+ $('coords').textContent=cursor?`X ${cursor[0]} · Y ${cursor[1]}`:`${w} × ${h} mm`;
+ $('countPoints').textContent=points.length+' / 40 corners';
+ $('sketchInfo').textContent=cursor&&points.length?'Wall '+Math.round(Math.hypot(...cursor.map((v,i)=>v-points.at(-1)[i])))+' mm':'Grid 200 mm';
+ $('finishSketch').disabled=points.length<3;
+ $('backPoint').disabled=!points.length;
+}
+$('drawRoom').onclick=()=>{
+ finishDrag();points=[];$('sketchError').textContent='';
+ const {w,h}=r(),pad=Math.max(w,h)*.07;
+ board.setAttribute('viewBox',`${-pad} ${-pad} ${w+2*pad} ${h+2*pad}`);
+ sketch.showModal();paintSketch();
+};
+function sketchPoint(e){
+ const matrix=board.getScreenCTM(),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());
+ const step=$('snapSketch').checked?50:1;
+ const snap=(v,max)=>v>=max-step/2?max:Math.max(0,Math.round(v/step)*step);
+ if(points.length>=3&&Math.hypot(p.x-points[0][0],p.y-points[0][1])*matrix.a<9)return points[0];
+ return [snap(p.x,r().w),snap(p.y,r().h)];
+}
+board.onpointermove=e=>paintSketch(sketchPoint(e));
+board.onpointerleave=()=>paintSketch();
+board.onclick=e=>{
+ const p=sketchPoint(e);
+ if(points.length>=3&&String(p)===String(points[0]))return finishSketch();
+ if(points.length>=40||points.some(a=>String(a)===String(p))){
+  $('sketchError').textContent='Use up to 40 distinct corners.';return;
+ }
+ points.push(p);$('sketchError').textContent='';paintSketch();
+};
+$('backPoint').onclick=()=>{points.pop();$('sketchError').textContent='';paintSketch();};
+$('cancelSketch').onclick=()=>sketch.close();
+function finishSketch(){
+ const ok=change(()=>{r().outline=clone(points);r().shape='custom';},true);
+ if(!ok){$('sketchError').textContent=$('status').textContent;return;}
+ sketch.close();vertex=0;setTool('edit');
+}
+$('finishSketch').onclick=finishSketch;
