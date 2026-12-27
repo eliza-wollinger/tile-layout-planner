@@ -12,8 +12,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const r=()=>project.rooms[selected],m=()=>r().materials[zone];
 const validate=validateProject;
 function status(msg){$('status').textContent=msg;}
-function persist(){try{localStorage.setItem('floorplan-lab-v4',JSON.stringify(project));status('Saved locally · mm');}catch{status('Local save unavailable — export JSON to keep your work.');}}
-try{const saved=localStorage.getItem('floorplan-lab-v4')||localStorage.getItem('floorplan-lab-v3')||localStorage.getItem('floorplan-lab-v1');if(saved)project=validate(JSON.parse(saved));}catch{status('Starting a new project.');}
+const storageKey='tile-layout-planner-v4';
+function persist(){try{localStorage.setItem(storageKey,JSON.stringify(project));status('Saved locally · mm');}catch{status('Local save unavailable — export JSON to keep your work.');}}
+try{const saved=localStorage.getItem(storageKey)||localStorage.getItem('floorplan-lab-v4')||localStorage.getItem('floorplan-lab-v3')||localStorage.getItem('floorplan-lab-v1');if(saved)project=validate(JSON.parse(saved));}catch{status('Starting a new project.');}
 function change(fn,fit=false){const previous=clone(project);try{fn();validate(project);history.push(previous);if(history.length>50)history.shift();future=[];persist();render(fit);return true;}catch(e){project=previous;render();status(e.message);return false;}}
 const patternNames={straight:'Aligned',staggered:'Running bond',herringbone:'Herringbone',basket:'Basket weave',hexagon:'Hexagon'};
 const galleryItems=[
@@ -262,9 +263,9 @@ $('applyOptimizer').onclick=()=>{
  const candidate=clone(proposal.best.material);closeOptimization();change(()=>r().materials[zone]=candidate);status('Best found applied · Undo restores the previous layout.');
 };
 function download(name,type,data){const u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
-$('save').onclick=()=>{download('floorplan-lab-project.json','application/json',JSON.stringify(project,null,2));status('Project exported as JSON.');};
+$('save').onclick=()=>{download('tile-layout-planner-project.json','application/json',JSON.stringify(project,null,2));status('Project exported as JSON.');};
 $('open').onclick=()=>$('file').click();$('file').onchange=async()=>{const file=$('file').files[0];if(!file)return;try{if(file.size>2e6)throw Error('Project file must be under 2 MB.');const incoming=validate(JSON.parse(await file.text()));change(()=>{project=clone(incoming);selected=0;zone=0;},true);status('Project opened.');}catch(e){status('Could not open: '+e.message);}finally{$('file').value='';}};
-$('export').onclick=()=>{const old={...view},grid=showGrid,oldTool=tool;fitView();showGrid=false;tool='pan';draw();const svg=$('drawing').cloneNode(true);svg.setAttribute('width','1400');svg.setAttribute('height',String(Math.round(1400*view.h/view.w)));const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=r().name+' — conceptual floor layout, dimensions in mm';svg.prepend(title);download('floorplan-lab-drawing.svg','image/svg+xml',new XMLSerializer().serializeToString(svg));view=old;showGrid=grid;tool=oldTool;draw();status('Vector drawing exported. Purchase estimate stays in the project.');};
+$('export').onclick=()=>{const old={...view},grid=showGrid,oldTool=tool;fitView();showGrid=false;tool='pan';draw();const svg=$('drawing').cloneNode(true);svg.setAttribute('width','1400');svg.setAttribute('height',String(Math.round(1400*view.h/view.w)));const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent='Tile Layout Planner · '+r().name+' — conceptual floor layout, dimensions in mm';svg.prepend(title);download('tile-layout-planner-drawing.svg','image/svg+xml',new XMLSerializer().serializeToString(svg));view=old;showGrid=grid;tool=oldTool;draw();status('Vector drawing exported. Purchase estimate stays in the project.');};
 $('help').onclick=()=>$('guide').showModal();$('closeGuide').onclick=$('startGuide').onclick=()=>$('guide').close();
 new ResizeObserver(()=>{fitView();if(results.length)draw();}).observe($('stage'));
 render(true);

@@ -1,7 +1,7 @@
 import {validateRoom,outlineOf} from './room-geometry.js';
 import {layout,regions} from './geometry.js';
 export function validateProject(p){
- if(!p||![1,2,3].includes(p.version)||!Array.isArray(p.rooms)||!p.rooms.length||p.rooms.length>20)throw Error('Use a Floorplan Lab project with 1–20 rooms.');
+ if(!p||![1,2,3].includes(p.version)||!Array.isArray(p.rooms)||!p.rooms.length||p.rooms.length>20)throw Error('Use a Tile Layout Planner project with 1–20 rooms.');
  const num=(v,a,b)=>typeof v==='number'&&Number.isFinite(v)&&v>=a&&v<=b;
  const legacy=p.version===1;
  for(const q of p.rooms){

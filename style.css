@@ -17,7 +17,7 @@
 #sketch button{padding:8px 10px}
 #board *{pointer-events:none}
 
-/* Floorplan Lab — shared visual language with the home page */
+/* Tile Layout Planner — shared visual language with the home page */
 :root{
  --ink:#1d211e;--muted:#535952;--line:#cecec5;--paper:#f8f8f3;
  --accent:#ba411a;--tint:#fcf0e7;--mono:'Courier New',monospace;
@@ -138,3 +138,11 @@ dialog h2,#sketch h2{font-size:clamp(26px,3vw,40px);letter-spacing:-.055em;font-
  dialog{padding:20px}
 }
 @media print{.workspace{display:block;padding:0}main{border:none;box-shadow:none}#drawing{print-color-adjust:exact}}
+
+@media screen and (max-width:680px){
+ header{height:auto;flex-wrap:wrap;gap:12px;padding:14px 16px}
+ .brand{font-size:21px}
+ nav{width:100%;justify-content:space-between;gap:3px}
+ nav button{padding:8px;font-size:12px}
+}
+@media screen and (max-width:370px){nav .primary:after{display:none}}

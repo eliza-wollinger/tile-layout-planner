@@ -1,12 +1,12 @@
-# floorplan-lab
+# Tile Layout Planner
 
-A monochrome, browser-based workspace for exploring tile and wood flooring layouts and estimating materials. Built with native JavaScript modules, SVG and CSS; no runtime dependencies or backend.
+Draw a room, compare tile and wood flooring layouts, optimize cuts and estimate material costs before installation. The planner runs in your browser using JavaScript, SVG and CSS.
 
-**Version 0.4 — functional prototype.** Simple polygon rooms and rectangular exclusions are supported, displayed one room at a time. This is the first working slice of a broader floor planning application, not a complete CAD system.
+Open the home page to compare three layouts for the same L-shaped room. Choose **Start planning** to open the editor.
 
 ## What works
 
-- Up to 20 named rooms: rectangle, L-shape or custom simple polygon, with dimensions in millimetres.
+- Up to 20 named rooms: rectangle, L, U, T, trapezoid or custom polygon, with dimensions in millimetres.
 - Edit vertices by dragging with optional 50 mm snap, or enter exact X/Y coordinates. Add/remove vertices (3–40).
 - Add up to 10 rectangular pillars/exclusions per room; their areas are removed from flooring quantities.
 - Optional horizontal or vertical split into two independently configured areas.
@@ -24,7 +24,7 @@ A monochrome, browser-based workspace for exploring tile and wood flooring layou
 
 ## GitHub Pages
 
-1. Upload the **contents** of this folder to your `floorplan-lab` repository. `index.html` must be at the repository root.
+1. Keep the website files at the root of the repository, with both `index.html` and `planner.html`.
 2. In the repository, open **Settings → Pages**.
 3. Choose **Deploy from a branch**, then **main** and **/ (root)**, and save.
 4. Open the URL GitHub provides after deployment.
@@ -75,7 +75,7 @@ The objective is lexicographic: minimize source-piece count, then cut-piece coun
 
 The search runs in a module Web Worker to avoid blocking pointer/UI input. Include `optimizer.js` and `optimizer-worker.js` when publishing. No external libraries or API services are used.
 
-v0.1/v0.2 JSON files (schema 1) and v0.3 files (schema 2) migrate to schema 3, adding rectangular outlines and empty exclusion lists while preserving materials. v0.4 saves under `floorplan-lab-v4` and reads v0.3/v0.1 keys as fallbacks, leaving the older autosaves intact. New files are not backward-compatible with earlier releases. Undo history is session-only. Export JSON before upgrading.
+The planner reads project schemas 1–3 and saves schema 3. Autosave uses `tile-layout-planner-v4` and falls back to the old `floorplan-lab-v4`, `floorplan-lab-v3` and `floorplan-lab-v1` keys on the same browser and origin. Export JSON before moving domains or clearing site data.
 
 ## Pattern dimensions
 
@@ -91,8 +91,9 @@ Open `examples/pattern-library.json` to explore all seven gallery options as nam
 
 ## Structure
 
-- `index.html`: editor controls and semantic UI.
-- `style.css`: monochrome responsive layout.
+- `index.html` hosts the interactive landing page.
+- `planner.html` contains the editor controls.
+- `style.css`: responsive layout with terracotta cut markers.
 - `app.js`: state, interaction, history, persistence and SVG rendering.
 - `project.js`: project validation and legacy schema migration.
 - `tests/patterns.test.mjs` and `tests/project.test.mjs`: new pattern and compatibility checks.
@@ -123,6 +124,8 @@ All files remain local to the browser unless explicitly exported. Clearing brows
 
 ## Editing room geometry
 
+Select **Draw room** and click the corners in order. Click the first corner or choose **Close outline** to finish. Use **Undo point** to correct a corner or Escape to cancel.
+
 Choose **L-shaped room** for a six-vertex starting outline, or **Custom polygon** to edit the current outline. **Edit shape** displays numbered handles. Select a point by dragging it or choosing its number in the sidebar; edit its X/Y coordinates, add a midpoint after it, or remove it. Dragging snaps to 50 mm by default; turn the checkbox off for 1 mm steps. One completed drag is one undo step. Escape cancels a drag. Invalid moves are rejected and the last valid shape is kept.
 
 Width/depth are the enclosing coordinate envelope, not individual wall lengths. Resizing scales vertices and pillars proportionally. Vertices must stay within this envelope. Crossed/touching edges, folded edges and degenerate polygons are rejected. Redundant collinear points are allowed and removed only in the computational triangulation copy.
@@ -132,5 +135,4 @@ Width/depth are the enclosing coordinate envelope, not individual wall lengths. 
 The optional division is still one horizontal or vertical line, intersected with the actual floor. Each side has its own material. A source tile is counted once within an area even if it produces disconnected fragments. Separate regions are counted independently; no pooling/reuse across them is assumed. Cut feasibility, tool access, kerf and installation of disconnected pieces are not checked.
 
 ## Verification
-
-45 automated tests cover geometry, pattern coverage, rotated patterns, joints, optimization, legacy migration, JSON roundtrips, concave rooms and pillar subtraction. Exact examples include an L-room requiring ten uncut 500 mm tiles and a 1 m² source tile with a 200 × 200 mm pillar removed, counted once with 0.04 m² of offcut. Desktop browser checks cover L-room creation, pillar insertion, vertex dragging and numeric editing, undo, vertex insertion/removal, multiple materials, optimization and reload persistence. Mobile CSS is included but has not been tested on a physical device. This package has not been deployed to your GitHub repository.
+Run `npm test` to execute the test files in the repository.
