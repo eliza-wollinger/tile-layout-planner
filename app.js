@@ -25,9 +25,18 @@ const galleryItems=[
  {id:'basket',name:'Basket weave / parquet',tag:'ALTERNATING BLOCKS',pattern:'basket',angle:0,w:160,h:488,note:'2–8 planks per compatible block'},
  {id:'hexagon',name:'Regular hexagon',tag:'GEOMETRIC',pattern:'hexagon',angle:0,w:300,h:300,note:'Size measured across parallel faces'}
 ];
+// Inline colours keep the exported SVG independent of the page stylesheet.
+const floorTones=['#edeae1','#faf8f2','#e3e1d8'];
+function tileFill(index,cut,hatch){
+ return cut && hatch ? 'url(#'+hatch+')' : floorTones[index%floorTones.length];
+}
+function cutPattern(id,scale){
+ const pitch=5*scale;
+ return `<pattern id="${id}" width="${pitch}" height="${pitch}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${pitch}" height="${pitch}" fill="#ffe1ca"/><path d="M${pitch/2} 0v${pitch}" stroke="#cc6a3c" stroke-width="${.9*scale}"/></pattern>`;
+}
 function previewPattern(a){
  const rect={x:0,y:0,w:1800,h:1100},pieces=layout(rect,a).pieces;
- return `<svg viewBox="0 0 1800 1100" aria-hidden="true" focusable="false">${pieces.map(p=>`<polygon points="${p.polygon.map(v=>v.join(',')).join(' ')}" fill="white" stroke="currentColor" stroke-width=".7" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`;
+ return `<svg viewBox="0 0 1800 1100" aria-hidden="true" focusable="false">${pieces.map((p,k)=>`<polygon points="${p.polygon.map(v=>v.join(',')).join(' ')}" fill="${tileFill(k)}" stroke="#54574f" stroke-width=".7" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`;
 }
 function openPatterns(){
  $('patternCards').innerHTML=galleryItems.map(g=>{
@@ -84,6 +93,8 @@ $('bands').onchange=()=>change(()=>{m().bands=+$('bands').value;m().h=compatible
 
 function geometryProps(){
  const q=r();vertex=Math.max(0,Math.min(vertex,q.outline.length-1));pillar=Math.max(0,Math.min(pillar,q.holes.length-1));
+ document.querySelector('.sheet-key').classList.toggle('no-cuts',!showCuts);
+ document.querySelector('.sheet-key').classList.toggle('single-area',q.split==='none');
  $('roomShape').value=q.shape??'custom';$('vertexControls').hidden=tool!=='edit';
  $('vertexSelect').innerHTML=q.outline.map((_,i)=>`<option value="${i}">Vertex ${i+1}</option>`).join('');$('vertexSelect').value=vertex;
  $('vertexX').value=q.outline[vertex][0];$('vertexY').value=q.outline[vertex][1];$('vertexX').max=q.w;$('vertexY').max=q.h;
@@ -106,14 +117,14 @@ function render(fit=false){if(selected>=project.rooms.length)selected=project.ro
 function draw(){
  const q=r(),rects=regions(q),f=view.w/Math.max($('stage').clientWidth,1),text=11*f,dim=27*f;
  const pts=p=>p.map(a=>a.join(',')).join(' ');
- let svg=`<defs><pattern id="dotGrid" width="200" height="200" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="${.6*f}" fill="#000" opacity=".16"/></pattern><pattern id="cutHatch" width="${7*f}" height="${7*f}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="${7*f}" stroke="#111" stroke-width="${.65*f}" opacity=".35"/></pattern><clipPath id="roomClip"><path d="${roomPath(q)}" clip-rule="evenodd"/></clipPath>${rects.map((a,i)=>`<clipPath id="regionClip${i}"><rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}"/></clipPath>`).join('')}</defs>`;
+ let svg=`<defs><pattern id="dotGrid" width="200" height="200" patternUnits="userSpaceOnUse"><circle cx="100" cy="100" r="${Math.min(.85*f,24)}" fill="#cdd2c8"/></pattern>${cutPattern('cutHatch',f)}<clipPath id="roomClip"><path d="${roomPath(q)}" clip-rule="evenodd"/></clipPath>${rects.map((a,i)=>`<clipPath id="regionClip${i}"><rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}"/></clipPath>`).join('')}</defs>`;
  if(showGrid)svg+=`<rect x="${view.x}" y="${view.y}" width="${view.w}" height="${view.h}" fill="url(#dotGrid)"/>`;
  rects.forEach((rect,i)=>{
   svg+=`<g clip-path="url(#roomClip)"><g data-area="${i}" clip-path="url(#regionClip${i})"><rect x="${rect.x}" y="${rect.y}" width="${rect.w}" height="${rect.h}" fill="white"/>`;
-  for(const p of results[i].pieces)svg+=`<polygon points="${pts(p.source??p.polygon)}" fill="${p.cut&&showCuts?'url(#cutHatch)':'white'}" stroke="#222" stroke-width=".65" vector-effect="non-scaling-stroke"/>`;
+  for(const [k,p] of results[i].pieces.entries())svg+=`<polygon points="${pts(p.source??p.polygon)}" fill="${tileFill(k,p.cut,showCuts?'cutHatch':null)}" stroke="#54574f" stroke-width=".85" vector-effect="non-scaling-stroke"/>`;
   svg+=`</g></g>`;
  });
- svg+=`<path d="${roomPath(q)}" fill="none" stroke="#111" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
+ svg+=`<path d="${roomPath(q)}" fill="none" stroke="#1d211e" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
  q.holes.forEach((h,i)=>{svg+=`<g><rect x="${h.x}" y="${h.y}" width="${h.w}" height="${h.h}" fill="white" stroke="#111" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M${h.x} ${h.y}l${h.w} ${h.h}M${h.x+h.w} ${h.y}l${-h.w} ${h.h}" stroke="#111" stroke-width=".7" vector-effect="non-scaling-stroke"/><text x="${h.x+h.w/2}" y="${h.y+h.h/2-7*f}" text-anchor="middle" font-size="${text}" font-family="monospace">P${i+1}</text></g>`;});
  if(q.split!=='none'){
   svg+=`<g clip-path="url(#roomClip)">`;
@@ -121,9 +132,9 @@ function draw(){
   svg+=` stroke="black" stroke-width="2" stroke-dasharray="7 5" vector-effect="non-scaling-stroke"/>`;
   const z=rects[zone];svg+=`<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" fill="none" stroke="black" stroke-width="2" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
   svg+=`</g>`;
-  rects.forEach((a,i)=>{let cx=a.x+a.w/2,cy=a.y+a.h/2;if(!inRoom(q,[cx,cy])&&a.cells?.length){const cell=a.cells.reduce((best,c)=>c.length>best.length?c:best,a.cells[0]);cx=cell.reduce((sum,p)=>sum+p[0],0)/cell.length;cy=cell.reduce((sum,p)=>sum+p[1],0)/cell.length;}if(a.surfaceArea===0)return;svg+=`<g data-area="${i}" style="cursor:pointer"><rect x="${cx-43*f}" y="${cy-14*f}" width="${86*f}" height="${28*f}" fill="${zone===i?'#111':'white'}" stroke="#111" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="${cx}" y="${cy+4*f}" text-anchor="middle" font-family="monospace" font-size="${text}" fill="${zone===i?'white':'black'}">AREA 0${i+1}</text></g>`;});
+  rects.forEach((a,i)=>{let cx=a.x+a.w/2,cy=a.y+a.h/2;if(!inRoom(q,[cx,cy])&&a.cells?.length){const cell=a.cells.reduce((best,c)=>c.length>best.length?c:best,a.cells[0]);cx=cell.reduce((sum,p)=>sum+p[0],0)/cell.length;cy=cell.reduce((sum,p)=>sum+p[1],0)/cell.length;}if(a.surfaceArea===0)return;svg+=`<g data-area="${i}" style="cursor:pointer"><rect x="${cx-43*f}" y="${cy-14*f}" width="${86*f}" height="${28*f}" fill="${zone===i?'#1d211e':'#ffe1ca'}" stroke="#111" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="${cx}" y="${cy+4*f}" text-anchor="middle" font-family="monospace" font-size="${text}" fill="${zone===i?'white':'black'}">AREA 0${i+1}</text></g>`;});
  }
- if(tool==='edit')q.outline.forEach((p,i)=>{svg+=`<g data-vertex="${i}" class="vertex-handle"><circle cx="${p[0]}" cy="${p[1]}" r="${8*f}" fill="${i===vertex?'#111':'white'}" stroke="black" stroke-width="1.5" vector-effect="non-scaling-stroke"/><text x="${p[0]}" y="${p[1]+3*f}" text-anchor="middle" font-size="${9*f}" font-family="monospace" fill="${i===vertex?'white':'black'}">${i+1}</text></g>`;});
+ if(tool==='edit')q.outline.forEach((p,i)=>{svg+=`<g data-vertex="${i}" class="vertex-handle"><circle cx="${p[0]}" cy="${p[1]}" r="${8*f}" fill="${i===vertex?'#ba411a':'white'}" stroke="black" stroke-width="1.5" vector-effect="non-scaling-stroke"/><text x="${p[0]}" y="${p[1]+3*f}" text-anchor="middle" font-size="${9*f}" font-family="monospace" fill="${i===vertex?'white':'black'}">${i+1}</text></g>`;});
  const tick=6*f;
  svg+=`<g fill="none" stroke="#333" stroke-width=".75" vector-effect="non-scaling-stroke"><path vector-effect="non-scaling-stroke" d="M0 ${-dim-10*f}V${-8*f} M${q.w} ${-dim-10*f}V${-8*f} M0 ${-dim}H${q.w} M${-tick} ${-dim+tick}L${tick} ${-dim-tick} M${q.w-tick} ${-dim+tick}L${q.w+tick} ${-dim-tick} M${-dim-10*f} 0H${-8*f} M${-dim-10*f} ${q.h}H${-8*f} M${-dim} 0V${q.h} M${-dim-tick} ${tick}L${-dim+tick} ${-tick} M${-dim-tick} ${q.h+tick}L${-dim+tick} ${q.h-tick}"/></g>`;
  svg+=`<g font-family="monospace" font-size="${text}" fill="#333" text-anchor="middle"><text x="${q.w/2}" y="${-dim-10*f}">${q.w.toLocaleString('en-US')} mm</text><text transform="translate(${-dim-10*f} ${q.h/2}) rotate(-90)">${q.h.toLocaleString('en-US')} mm</text><text x="${q.w/2}" y="${q.h+38*f}">${esc(q.name.toUpperCase())} · ${(roomArea(q)/1e6).toFixed(2)} m²</text></g>`;
@@ -144,7 +155,7 @@ $('delete').onclick=()=>{if(project.rooms.length>1)change(()=>{project.rooms.spl
 function undo(redo=false){const src=redo?future:history,dst=redo?history:future;if(!src.length)return;dst.push(clone(project));project=src.pop();selected=Math.min(selected,project.rooms.length-1);zone=0;persist();render(true);}
 $('undo').onclick=()=>undo();$('redo').onclick=()=>undo(true);
 document.addEventListener('keydown',e=>{if($('sketch').open)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();undo(e.shiftKey);}});
-$('grid').onclick=()=>{showGrid=!showGrid;$('grid').setAttribute('aria-pressed',showGrid);draw();};$('cuts').onclick=()=>{showCuts=!showCuts;$('cuts').setAttribute('aria-pressed',showCuts);draw();};$('fit').onclick=()=>{fitView();draw();};
+$('grid').onclick=()=>{showGrid=!showGrid;$('grid').setAttribute('aria-pressed',showGrid);draw();};$('cuts').onclick=()=>{showCuts=!showCuts;document.querySelector('.sheet-key').classList.toggle('no-cuts',!showCuts);$('cuts').setAttribute('aria-pressed',showCuts);draw();};$('fit').onclick=()=>{fitView();draw();};
 function zoom(factor,x=.5,y=.5){const newW=Math.max(baseWidth*.2,Math.min(baseWidth*4,view.w*factor)),ratio=newW/view.w;view.x+=view.w*x*(1-ratio);view.y+=view.h*y*(1-ratio);view.w*=ratio;view.h*=ratio;draw();}
 $('plus').onclick=()=>zoom(.8);$('minus').onclick=()=>zoom(1.25);
 $('drawing').addEventListener('wheel',e=>{e.preventDefault();if(drag)return;const b=$('drawing').getBoundingClientRect();zoom(e.deltaY>0?1.1:1/1.1,(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height);},{passive:false});
@@ -224,7 +235,7 @@ $('allowRotation').onchange=()=>{stopSearch();proposal=null;$('comparison').hidd
 let previewSequence=0;
 function miniPlan(rect,mat){
  const a=layout(rect,mat),points=p=>p.map(v=>v.join(',')).join(' '),pad=Math.max(rect.w,rect.h)*.03,id='preview'+(++previewSequence),path=rect.roomPath??pathOf(rectangle(rect.x,rect.y,rect.w,rect.h));
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${rect.x-pad} ${rect.y-pad} ${rect.w+pad*2} ${rect.h+pad*2}" role="img" aria-label="Layout comparison"><defs><clipPath id="${id}"><path d="${path}" clip-rule="evenodd"/></clipPath><clipPath id="${id}box"><rect x="${rect.x}" y="${rect.y}" width="${rect.w}" height="${rect.h}"/></clipPath></defs><g clip-path="url(#${id}box)"><g clip-path="url(#${id})"><rect x="${rect.x}" y="${rect.y}" width="${rect.w}" height="${rect.h}" fill="white"/>${a.pieces.map(p=>`<polygon points="${points(p.source??p.polygon)}" fill="${p.cut?'#e5e5e5':'white'}" stroke="black" stroke-width=".6" vector-effect="non-scaling-stroke"/>`).join('')}</g><path d="${path}" fill="none" stroke="black" stroke-width="1.5" vector-effect="non-scaling-stroke"/></g></svg>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${rect.x-pad} ${rect.y-pad} ${rect.w+pad*2} ${rect.h+pad*2}" role="img" aria-label="Layout comparison"><defs>${cutPattern(id+'cut',Math.max(rect.w,rect.h)/245)}<clipPath id="${id}"><path d="${path}" clip-rule="evenodd"/></clipPath><clipPath id="${id}box"><rect x="${rect.x}" y="${rect.y}" width="${rect.w}" height="${rect.h}"/></clipPath></defs><g clip-path="url(#${id}box)"><g clip-path="url(#${id})"><rect x="${rect.x}" y="${rect.y}" width="${rect.w}" height="${rect.h}" fill="white"/>${a.pieces.map((p,k)=>`<polygon points="${points(p.source??p.polygon)}" fill="${tileFill(k,p.cut,id+'cut')}" stroke="#54574f" stroke-width=".6" vector-effect="non-scaling-stroke"/>`).join('')}</g><path d="${path}" fill="none" stroke="black" stroke-width="1.5" vector-effect="non-scaling-stroke"/></g></svg>`;
 }
 function showComparison(data){
  proposal=data;const a=data.initial,b=data.best.stats,ctx=optimizationContext,rows=[['Source pieces',a.count,b.count],['Pieces requiring cuts',a.cut,b.cut],['Cutting offcuts',a.offcut.toFixed(3)+' m²',b.offcut.toFixed(3)+' m²'],['Boxes with reserve',a.boxes,b.boxes],['Rotation',ctx.material.angle+'°',data.best.material.angle+'°']];
@@ -269,12 +280,12 @@ function paintSketch(cursor=null){
  <rect width="${w}" height="${h}" fill="url(#sketchGrid)"/>`;
  for(const p of holes)svg+=`<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#999"/>`;
  if(points.length){
-  svg+=`<polyline points="${line}" stroke="#111" stroke-width="${2*unit}" fill="#1111"/>`;
+  svg+=`<polyline points="${line}" stroke="#111" stroke-width="${2*unit}" fill="#ba411a15"/>`;
   const last=points.at(-1);
-  if(cursor||points.length>2)svg+=`<polyline points="${last} ${cursor??''} ${points[0]}" fill="none" stroke="#555" stroke-width="${unit}" stroke-dasharray="${5*unit}"/>`;
-  points.forEach(([x,y],i)=>svg+=`<circle cx="${x}" cy="${y}" r="${unit*(i?4:7)}" fill="${i?'#111':'white'}" stroke="#111" stroke-width="${2*unit}"/>`);
+  if(cursor||points.length>2)svg+=`<polyline points="${last} ${cursor??''} ${points[0]}" fill="none" stroke="#ba411a" stroke-width="${unit}" stroke-dasharray="${5*unit}"/>`;
+  points.forEach(([x,y],i)=>svg+=`<circle cx="${x}" cy="${y}" r="${unit*(i?4:7)}" fill="${i?'#1d211e':'#ffe1ca'}" stroke="#111" stroke-width="${2*unit}"/>`);
  }
- if(cursor)svg+=`<circle cx="${cursor[0]}" cy="${cursor[1]}" r="${3*unit}"/>`;
+ if(cursor)svg+=`<circle cx="${cursor[0]}" cy="${cursor[1]}" r="${3*unit}" fill="#ba411a"/>`;
  board.innerHTML=svg;
  $('coords').textContent=cursor?`X ${cursor[0]} · Y ${cursor[1]}`:`${w} × ${h} mm`;
  $('countPoints').textContent=points.length+' / 40 corners';
