@@ -1,119 +1,168 @@
 # Tile Layout Planner
 
-Draw a room, compare tile and wood flooring layouts, optimize cuts and estimate material costs before installation. The planner runs in your browser using JavaScript, SVG and CSS.
+Tile Layout Planner was create to explore how the starting point of a flooring pattern affects the number of tiles you need. You can draw a room, try different layouts and estimate the cost of materials before you buy them.
 
-Open the home page to compare three layouts for the same L-shaped room. Choose **Start planning** to open the editor.
+[**Open Tile Layout Planner**](https://eliza-wollinger.github.io/tile-layout-planner/)
 
-[![Tile Layout Planner Demo](assets/gifs/tile-layout-planner.gif)](https://eliza-wollinger.github.io/tile-layout-planner/)
+[![An L-shaped room with a herringbone pattern. Moving the pattern reduces the order from ten boxes to nine.](assets/gifs/tile-layout-planner.gif)](https://eliza-wollinger.github.io/tile-layout-planner/)
 
+## How one room went from ten boxes to nine
 
-## What works
+In the demo, I used an L-shaped room with a floor area of 14.52 m². I chose 600 × 1,200 mm tiles, a 3 mm joint and a herringbone pattern at 45°.
 
-- Up to 20 named rooms: rectangle, L, U, T, trapezoid or custom polygon, with dimensions in millimetres.
-- Edit vertices by dragging with optional 50 mm snap, or enter exact X/Y coordinates. Add/remove vertices (3–40).
-- Add up to 10 rectangular pillars/exclusions per room; their areas are removed from flooring quantities.
-- Optional horizontal or vertical split into two independently configured areas.
-- Square and rectangular tiles, wood planks and regular hexagons.
-- Visual pattern library: aligned horizontal/vertical/diagonal, running bond with ½, ⅓ or custom offset, herringbone, basket weave/parquet blocks, and regular hexagons. Rotation and X/Y origins work across all patterns.
-- Geometric clipping at room and region boundaries; cut-piece hatching.
-- Room area, full/cut piece counts and cutting offcut area.
-- Per-area reserve, box quantity and cost in BRL.
-- Separate Pan view and Move layout tools: drag the pattern inside an area without moving the room.
-- Live quantity updates while dragging; each completed drag is one undo step.
-- Optimize layout: background origin search, optional angle comparison, visual before/after preview, Apply or Keep current.
-- Pan, zoom, optional grid, undo/redo (session only).
-- Browser-local autosave; JSON project export/import and SVG drawing export.
-- Responsive stacked layout for smaller screens.
+I kept the angle fixed and let the planner test 133 positions. The room and the tiles stayed the same. Only the starting point changed.
 
+| Measure | Starting layout | Best layout found |
+| --- | ---: | ---: |
+| Whole tiles | 8 | 9 |
+| Tiles that need cutting | 28 | 21 |
+| Total tiles before reserve | 36 | 30 |
+| Area left over after cutting | 11.515 m² | 7.190 m² |
+| Tiles with a 10% reserve | 40 | 33 |
+| Boxes of 4 tiles | 10 | 9 |
+| Estimated cost at R$120 per box | R$1,200 | R$1,080 |
 
-## Geometry and quantity assumptions
+The new layout needed **six fewer tiles**. With a 10% reserve, the order came to 33 tiles. Since the shop sells them in boxes of four, I would need nine boxes, or 36 tiles in total.
 
-Model values are in millimetres. SVG viewBox coordinates provide pan/zoom without mutating dimensions. Each source piece is transformed into world coordinates. Simple room outlines are ear-clipped into triangles; rectangular holes are subtracted as disjoint convex cells. Cells are intersected with the selected region and then each tile. The retained fragment areas are summed **per source tile**, so triangulation seams never create extra tiles or false cuts. Sutherland–Hodgman is only applied against convex cells, never against a concave room directly. SVG clips original source outlines against an even-odd room mask, so internal triangulation edges are not displayed.
+At the example price, that saves **R$120**.
 
-- **Floor area:** net polygon area minus pillars, including joint area.
-- **Full pieces:** source pieces entirely inside the region, within a small numerical tolerance.
-- **Cut pieces:** intersecting source pieces requiring trimming.
-- **Cutting offcuts:** source area minus retained piece area. This excludes the joint area and the additional purchase reserve.
-- **Recommended pieces:** `ceil((full + cut) × (1 + reserve / 100))`.
-- **Boxes:** `ceil(recommended / pieces per box)`.
-- **Cost:** box count × user-entered box price.
+## Try it yourself
 
-One fresh source piece is assumed for each cut. Offcut reuse, saw kerf, breakage modelling and manufacturer installation constraints are not simulated. Reserve is a user choice, not an installation recommendation. No perimeter movement gap is modelled yet. Counts are conceptual purchase estimates; verify dimensions and installation requirements before ordering.
+1. Open the [planner](https://eliza-wollinger.github.io/tile-layout-planner/planner.html) and choose a room shape. Enter the dimensions in millimetres.
+2. Select **Choose pattern** and pick a layout. Set the tile size and the gap between tiles.
+3. Select **Move layout** and drag the pattern. Watch the tiles along the walls. Diagonal lines mark the tiles that need cutting.
+4. Select **Optimize layout** and then **Find best fit**. Compare the two drawings and the tile counts.
+5. Choose **Apply best found** or **Keep current**. Enter your reserve, the number of tiles per box and the price per box.
 
-The bottom summary describes the **current room**. Purchase estimates describe the **selected area** only. Products are not pooled across rooms or regions yet; there is no project-wide purchasing total.
+For a quick test, download [optimization-demo.json](examples/optimization-demo.json) and load it with **Open project**. This example uses a simple grid so you can see how the starting point affects the cuts.
 
+## What you can do
 
-## Layout optimization
+- **Draw a floor plan.** Choose a rectangle, an L, U or T shape, or a trapezoid. For a custom room, draw the corners and adjust their coordinates.
+- **Work around obstacles.** Add rectangular pillars or mark areas that do not need flooring.
+- **Combine materials.** Split a room into two areas and set a different material or pattern for each one.
+- **Compare patterns.** Try an aligned grid, running bond, herringbone, basket weave or regular hexagons. You can also use rectangular wood planks.
+- **Save your work.** The planner saves changes in your browser. Use **Save JSON** to keep a copy you can edit later, or **Export SVG** to share the drawing.
 
-Choose **Move layout** and drag inside the desired area. The area is selected automatically, and its origin changes while the room boundary stays fixed. Release to save. Escape cancels an in-progress drag. **Pan view** moves only the drawing viewport. Numeric X/Y origin controls remain available.
+## How the planner checks whether a tile fits
 
-Choose **Optimize layout → Find best fit** for the selected area. By default its angle is locked. The optional checkbox also tests 0°, 45° and 90°, in addition to the current angle. Review current/best drawings and quantities, then apply or keep the original. Apply is one undo step. Closing the dialog cancels a running worker.
+A tile can sit inside the room, cross a wall or fall outside the floor plan. To tell these cases apart, the planner calculates how much of each tile lies inside the area you want to cover.
 
-The deterministic heuristic samples an 8 × 8 origin grid for each angle, then performs three 5 × 5 refinements around the best sampled origin for that angle. The search uses the actual repeat lattice of each pattern, including the oblique running-bond, herringbone and hexagonal lattices. Duplicate candidates are skipped. Rotation is accounted for when converting local tile-grid offsets to world coordinates. Candidate workload limits match the geometry engine.
+### Ear clipping triangulation
 
-The objective is lexicographic: minimize source-piece count, then cut-piece count, then cutting offcut area. The original layout is always a candidate; proposals cannot worsen this objective. This is **best found**, not a proof of global optimality. It does not optimize reuse, kerf, a minimum strip width, installation constraints, or several areas together. Identical box counts can remain even when fewer source pieces are needed.
+An L-shaped room has an inward corner. In geometry, this makes it a *concave polygon*.
 
-The search runs in a module Web Worker to avoid blocking pointer/UI input. Include `optimizer.js` and `optimizer-worker.js` when publishing. No external libraries or API services are used.
+The planner uses **ear clipping** to divide the room into triangles. It removes one triangle at a time until only the last triangle remains. It then removes the space taken up by pillars.
 
-The planner reads project schemas 1–3 and saves schema 3. Autosave uses `tile-layout-planner-v4` and falls back to the old `floorplan-lab-v4`, `floorplan-lab-v3` and `floorplan-lab-v1` keys on the same browser and origin. Export JSON before moving domains or clearing site data.
+This leaves smaller regions with no inward corners. These are called *convex regions*.
 
+### Sutherland–Hodgman polygon clipping
 
-## Pattern dimensions
+The planner uses the **Sutherland–Hodgman algorithm** to find the part of a tile that lies inside each convex region.
 
-- **Aligned:** rotation presets at 0°, 90° and 45°. These rotate the pattern; the width/length fields retain their definitions.
-- **Running bond:** each successive row advances by the configured percentage of the width-plus-joint pitch. The ⅓ button stores an exact one-third ratio rather than rounded 33%.
-- **Herringbone:** perpendicular rectangular pieces; length must exceed width. If selected from square dimensions, the editor starts at 200 × 800 mm; otherwise it orders short/long dimensions. Review sizes for your actual product.
-- **Basket weave/parquet:** 2–8 planks per square block, alternating orientation. Required physical length = n × width + (n − 1) × joint. The length field is derived and updates automatically. This does not mean an existing product can change size: select a product matching the computed dimensions. Imported incompatible blocks are rejected.
-- **Regular hexagon:** size means distance across parallel faces. Corner-to-corner size = 2 × across-flats / √3. Piece area = √3 / 2 × across-flats². Joint means perpendicular edge separation. Changing to this family starts at 300 mm across flats and clears the prior box price; check actual packaging.
+Imagine a tile that crosses a wall. The algorithm checks the tile against one boundary at a time. It keeps the corners on the inside and adds a point wherever a tile edge crosses the boundary. The shape that remains shows how much of the tile fits.
 
-All patterns are clipped to the actual room outline, pillars and optional region boundary. Current/best comparisons optimize the selected layout family, not a choice between different products. No leftover-piece reuse is included.
+A single tile can overlap several triangles. The planner adds up the areas of all the parts that belong to that tile before it counts the piece.
 
-Open `examples/pattern-library.json` to explore all seven gallery options as named rooms.
+| Area inside the floor plan | How the planner counts the tile |
+| --- | --- |
+| None | Ignore it |
+| The full tile area, within a small rounding tolerance | Count one whole tile |
+| Part of the tile area | Count one tile that needs cutting |
 
+This matters because the lines between triangles are part of the calculation. A tile that crosses one of those lines may still fit without a cut.
 
-## Structure
+See [room-geometry.js](room-geometry.js) for the clipping algorithm and [geometry.js](geometry.js) for the tile counts.
 
-- `index.html` hosts the interactive landing page.
-- `planner.html` contains the editor controls.
-- `style.css`: responsive layout with terracotta cut markers.
-- `app.js`: state, interaction, history, persistence and SVG rendering.
-- `project.js`: project validation and legacy schema migration.
-- `tests/patterns.test.mjs` and `tests/project.test.mjs`: new pattern and compatibility checks.
-- `geometry.js`: independent clipping, layout and quantity calculations.
-- `room-geometry.js`: polygon validation, triangulation, rectangular hole subtraction and SVG boundary paths.
-- `tests/rooms.test.mjs`: concave rooms, disjoint cells, source identity, pillars, region partitions and optimization.
-- `examples/l-room-with-pillar.json`: editable concave room with two different materials.
-- `optimizer.js`: pure candidate search and ranking.
-- `optimizer-worker.js`: background search/progress messaging.
-- `tests/optimizer.test.mjs`: improvements, unchanged optimum, fixed angle, rotation, reproducible metrics and ranking.
-- `tests/geometry.test.mjs`: exact grids, partial cuts, rotations, staggered layouts, joints, region partition, limits and reserve rounding.
-- `server.mjs`: dependency-free development HTTP server.
-- `examples/bathroom.json`: two-area sample, opened through **Open project**.
-- `examples/optimization-demo.json`: offset grid that improves from nine source pieces to four.
+## How the planner finds a better layout
 
-All files remain local to the browser unless explicitly exported. Clearing browser storage removes autosaved work. Export JSON for a durable backup. Imported JSON is validated and limited to 2 MB; excessive tile counts are rejected to protect the UI.
+Clipping tells the planner which tiles fit in one layout. To compare layouts, the planner uses a **heuristic search**. It tests a set of starting points and takes a closer look at the most promising ones.
 
+For each angle, the search starts with an 8 × 8 grid. It then runs three more rounds, each time testing a smaller 5 × 5 grid around the best position found so far. It skips positions it has already tested.
 
-## Planned, not implemented
+The planner ranks layouts in this order:
 
-- Curved room boundaries and circular rooms; arbitrary polygon exclusions.
-- Placing all rooms on a shared apartment drawing.
-- Image import with scale calibration and DXF import.
-- Native DWG import (requires a separate compatibility/licensing decision).
-- Chevron, mixed-shape modular patterns and custom/interlocking pieces.
-- More than two regions per room, material catalog and project-wide product grouping.
-- Perimeter gaps, thresholds, skirting, cut optimisation and offcut reuse.
-- Scenario comparisons and PDF quantity reports.
+1. Use fewer tiles.
+2. If two layouts need the same number of tiles, choose the one with fewer tiles to cut.
+3. If both counts are equal, choose the layout with less material left over after cutting.
 
+By default, the planner keeps your angle. You can also ask it to test 0°, 45° and 90°.
 
-## Editing room geometry
+The search includes your current layout. **Best found** means the best result among the positions tested. Another position may give a better result.
 
-Select **Draw room** and click the corners in order. Click the first corner or choose **Close outline** to finish. Use **Undo point** to correct a corner or Escape to cancel.
+The search runs in a [optimizer-worker.js](optimizer-worker.js) so the editor stays responsive. The search and ranking rules are in [optimizer.js](optimizer.js).
 
-Choose **L-shaped room** for a six-vertex starting outline, or **Custom polygon** to edit the current outline. **Edit shape** displays numbered handles. Select a point by dragging it or choosing its number in the sidebar; edit its X/Y coordinates, add a midpoint after it, or remove it. Dragging snaps to 50 mm by default; turn the checkbox off for 1 mm steps. One completed drag is one undo step. Escape cancels a drag. Invalid moves are rejected and the last valid shape is kept.
+## How the purchase estimate works
 
-Width/depth are the enclosing coordinate envelope, not individual wall lengths. Resizing scales vertices and pillars proportionally. Vertices must stay within this envelope. Crossed/touching edges, folded edges and degenerate polygons are rejected. Redundant collinear points are allowed and removed only in the computational triangulation copy.
+The planner adds the reserve before it rounds up to full boxes. In the formulas below, `ceil` means rounding up to the nearest whole number.
 
-**Pillars & exclusions** adds a rectangular hole in a free position. Select a pillar and enter X/Y, width and depth; X/Y indicate its top-left corner. Pillars must be strictly inside the room and must not overlap or touch one another. An incompatible room-shape change is rejected instead of deleting pillars. Holes touching the perimeter must be represented by editing the outer outline.
+```text
+tiles = whole tiles + tiles that need cutting
+tiles with reserve = ceil(tiles × (1 + reserve percentage / 100))
+boxes = ceil(tiles with reserve / tiles per box)
+cost = boxes × price per box
+```
 
-The optional division is still one horizontal or vertical line, intersected with the actual floor. Each side has its own material. A source tile is counted once within an area even if it produces disconnected fragments. Separate regions are counted independently; no pooling/reuse across them is assumed. Cut feasibility, tool access, kerf and installation of disconnected pieces are not checked.
+The bottom panel shows totals for the current room. The purchase estimate applies to the selected area. If two rooms use the same product, the planner calculates their orders separately.
+
+### What the estimate leaves out
+
+The planner assumes that each tile that needs cutting comes from a new piece. If you can reuse leftover pieces, you may need fewer tiles.
+
+The estimate also leaves out material lost to the saw blade, broken tiles, gaps around walls and limits on how narrow a cut can be. Check your measurements and the installation instructions before placing an order.
+
+## Run locally
+
+The app uses JavaScript, SVG and CSS. It runs in the browser without a backend or external libraries.
+
+To run the local server, use Node.js 20 or later.
+
+```bash
+git clone https://github.com/eliza-wollinger/tile-layout-planner.git
+cd tile-layout-planner
+npm run dev
+```
+
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
+
+To run the tests:
+
+```bash
+npm test
+```
+
+The [test suite](tests/) covers room shapes, pattern geometry, tile counts, layout optimization and saved projects.
+
+## Project files
+
+| File | Purpose |
+| --- | --- |
+| [index.html](index.html) | Home page with an interactive pattern comparison |
+| [planner.html](planner.html) | Room editor and layout controls |
+| [style.css](style.css) | Page layout and visual styles |
+| [app.js](app.js) | User actions, undo and redo, local storage and SVG drawing |
+| [room-geometry.js](room-geometry.js) | Room outlines, triangulation, pillars and polygon clipping |
+| [geometry.js](geometry.js) | Pattern generation, tile counts and purchase estimates |
+| [optimizer.js](optimizer.js) | Search for better starting positions |
+| [optimizer-worker.js](optimizer-worker.js) | Background processing for the search |
+| [project.js](project.js) | Checks saved projects and loads older formats |
+| [server.mjs](server.mjs) | Local development server |
+
+## More examples
+
+Download a JSON file and select **Open project** in the editor.
+
+- [L-shaped room with a pillar](examples/l-room-with-pillar.json) — see how an obstacle affects two flooring areas.
+- [Pattern library](examples/pattern-library.json) — explore the available patterns in separate rooms.
+- [Bathroom](examples/bathroom.json) — try two materials in one room.
+
+## Ideas for future versions
+
+- Reuse leftover pieces across the layout.
+- Combine orders for rooms that use the same product.
+- Export a PDF with the floor plan and shopping list.
+- Import a floor plan from an image or a DXF file.
+
+## Feedback
+
+If you find a layout that gives an unexpected result, please [open an issue](https://github.com/eliza-wollinger/tile-layout-planner/issues). Include the room dimensions, tile size and pattern so I can reproduce it.
