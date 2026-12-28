@@ -4,6 +4,7 @@ Draw a room, compare tile and wood flooring layouts, optimize cuts and estimate 
 
 Open the home page to compare three layouts for the same L-shaped room. Choose **Start planning** to open the editor.
 
+
 ## What works
 
 - Up to 20 named rooms: rectangle, L, U, T, trapezoid or custom polygon, with dimensions in millimetres.
@@ -22,30 +23,6 @@ Open the home page to compare three layouts for the same L-shaped room. Choose *
 - Browser-local autosave; JSON project export/import and SVG drawing export.
 - Responsive stacked layout for smaller screens.
 
-## GitHub Pages
-
-1. Keep the website files at the root of the repository, with both `index.html` and `planner.html`.
-2. In the repository, open **Settings → Pages**.
-3. Choose **Deploy from a branch**, then **main** and **/ (root)**, and save.
-4. Open the URL GitHub provides after deployment.
-
-All asset references are relative, so project subpaths work. No build step, secrets or API keys are required. `.nojekyll` is included. Do not upload the ZIP itself as the website; extract it first.
-
-## Local development
-
-Use Node.js 20+:
-
-```sh
-npm run dev
-```
-
-Open `http://127.0.0.1:3000`. No `npm install` is needed. Alternatively, serve this folder with VS Code Live Server. ES modules require HTTP; do not open `index.html` directly using `file://`.
-
-Run geometry checks:
-
-```sh
-npm test
-```
 
 ## Geometry and quantity assumptions
 
@@ -63,6 +40,7 @@ One fresh source piece is assumed for each cut. Offcut reuse, saw kerf, breakage
 
 The bottom summary describes the **current room**. Purchase estimates describe the **selected area** only. Products are not pooled across rooms or regions yet; there is no project-wide purchasing total.
 
+
 ## Layout optimization
 
 Choose **Move layout** and drag inside the desired area. The area is selected automatically, and its origin changes while the room boundary stays fixed. Release to save. Escape cancels an in-progress drag. **Pan view** moves only the drawing viewport. Numeric X/Y origin controls remain available.
@@ -77,6 +55,7 @@ The search runs in a module Web Worker to avoid blocking pointer/UI input. Inclu
 
 The planner reads project schemas 1–3 and saves schema 3. Autosave uses `tile-layout-planner-v4` and falls back to the old `floorplan-lab-v4`, `floorplan-lab-v3` and `floorplan-lab-v1` keys on the same browser and origin. Export JSON before moving domains or clearing site data.
 
+
 ## Pattern dimensions
 
 - **Aligned:** rotation presets at 0°, 90° and 45°. These rotate the pattern; the width/length fields retain their definitions.
@@ -88,6 +67,7 @@ The planner reads project schemas 1–3 and saves schema 3. Autosave uses `tile-
 All patterns are clipped to the actual room outline, pillars and optional region boundary. Current/best comparisons optimize the selected layout family, not a choice between different products. No leftover-piece reuse is included.
 
 Open `examples/pattern-library.json` to explore all seven gallery options as named rooms.
+
 
 ## Structure
 
@@ -111,6 +91,7 @@ Open `examples/pattern-library.json` to explore all seven gallery options as nam
 
 All files remain local to the browser unless explicitly exported. Clearing browser storage removes autosaved work. Export JSON for a durable backup. Imported JSON is validated and limited to 2 MB; excessive tile counts are rejected to protect the UI.
 
+
 ## Planned, not implemented
 
 - Curved room boundaries and circular rooms; arbitrary polygon exclusions.
@@ -121,6 +102,7 @@ All files remain local to the browser unless explicitly exported. Clearing brows
 - More than two regions per room, material catalog and project-wide product grouping.
 - Perimeter gaps, thresholds, skirting, cut optimisation and offcut reuse.
 - Scenario comparisons and PDF quantity reports.
+
 
 ## Editing room geometry
 
@@ -133,6 +115,3 @@ Width/depth are the enclosing coordinate envelope, not individual wall lengths. 
 **Pillars & exclusions** adds a rectangular hole in a free position. Select a pillar and enter X/Y, width and depth; X/Y indicate its top-left corner. Pillars must be strictly inside the room and must not overlap or touch one another. An incompatible room-shape change is rejected instead of deleting pillars. Holes touching the perimeter must be represented by editing the outer outline.
 
 The optional division is still one horizontal or vertical line, intersected with the actual floor. Each side has its own material. A source tile is counted once within an area even if it produces disconnected fragments. Separate regions are counted independently; no pooling/reuse across them is assumed. Cut feasibility, tool access, kerf and installation of disconnected pieces are not checked.
-
-## Verification
-Run `npm test` to execute the test files in the repository.
