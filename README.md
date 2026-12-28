@@ -1,5 +1,7 @@
 # Tile Layout Planner
 
+[![Tile Layout Planner Demo](assets/tile-layout-planner.gif)](https://eliza-wollinger.github.io/tile-layout-planner/)
+
 Draw a room, compare tile and wood flooring layouts, optimize cuts and estimate material costs before installation. The planner runs in your browser using JavaScript, SVG and CSS.
 
 Open the home page to compare three layouts for the same L-shaped room. Choose **Start planning** to open the editor.
